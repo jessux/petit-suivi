@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Petit Suivi</title>
+<style>
+:root{
+  --bg:#fdfbf9; --card:#ffffff; --ink:#4a3d36; --muted:#ab9d93; --line:#f2ebe5;
+  --feed:#faf0e7; --bottle:#f9eef1; --diaper:#f7eeea; --sleep:#eef1f7; --care:#f0f4ec; --accent:#c4937c;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#191513; --card:#241e1b; --ink:#efe4da; --muted:#8f8077; --line:#352c28;
+  --feed:#4a3a2f; --bottle:#47363c; --diaper:#45352f; --sleep:#323846; --care:#353c31; --accent:#d4a48c;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px 16px 40px;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+header button{background:none;font-size:28px;width:44px;height:44px;border-radius:50%;color:var(--muted)}
+header h1{font-size:19px;font-weight:600;margin:0;text-align:center}
+.mood{display:flex;justify-content:center;gap:10px;margin:2px 0 14px}
+.mood button{background:none;font-size:24px;opacity:.3;transition:.2s;padding:2px}
+.mood button.on{opacity:1;transform:scale(1.2)}
+#status{background:var(--card);border-radius:22px;padding:14px 18px;margin-bottom:14px;border:1px solid var(--line)}
+#status .big{font-size:22px;font-weight:650}
+#status .small{color:var(--muted);font-size:14px;margin-top:2px}
+#timer{display:none;border-radius:22px;padding:18px;margin-bottom:14px;text-align:center}
+#timer .t{font-size:44px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:1px}
+#timer .row{display:flex;gap:10px;margin-top:10px}
+#timer .row button{flex:1;padding:14px;border-radius:16px;background:var(--card);font-weight:600}
+#timer .row button.stop{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.tile{border-radius:22px;padding:18px 10px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:600;position:relative;transition:transform .1s}
+.tile:active{transform:scale(.96)}
+.tile .e{font-size:30px}
+.tile .hint{position:absolute;top:8px;right:12px;font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.5px}
+.feed{background:var(--feed)} .bottle{background:var(--bottle)} .diaper{background:var(--diaper)} .sleep{background:var(--sleep)} .care{background:var(--care)}
+.sum{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px;scrollbar-width:none}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;white-space:nowrap;font-size:14px}
+.sum b{font-size:17px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;margin:20px 4px 8px}
+#list .it{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px;border:1px solid var(--line);width:100%;text-align:left}
+#list .h{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;width:46px}
+#list .d{color:var(--muted);font-size:14px;margin-left:auto;text-align:right}
+.empty{color:var(--muted);text-align:center;padding:18px}
+textarea{width:100%;min-height:90px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:12px;resize:vertical;user-select:text}
+dialog{border:0;border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);width:100%;max-width:100%;margin:auto 0 0;padding:22px 18px 28px}
+dialog::backdrop{background:#0007}
+dialog h3{margin:0 0 14px;font-size:20px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.chips button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:12px 16px;min-width:64px;font-weight:600}
+.chips button.on{background:var(--ink);color:var(--bg)}
+.opts{display:grid;gap:10px;margin-bottom:12px}
+.opts button{padding:16px;border-radius:16px;font-weight:600;font-size:17px}
+label.f{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:16px;padding:10px 14px;margin-bottom:10px;border:1px solid var(--line)}
+label.f input{font:inherit;font-size:18px;border:0;background:none;color:var(--ink);text-align:right;width:140px;user-select:text}
+.act{display:flex;gap:10px;margin-top:6px}
+.act button{flex:1;padding:16px;border-radius:16px;font-weight:600;background:var(--card)}
+.act .ok{background:var(--ink);color:var(--bg)}
+.act .del{color:#c0574b;flex:0 0 auto;padding:16px 18px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;font-weight:600}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <button onclick="go(-1)">‹</button>
+  <h1 id="title"></h1>
+  <button onclick="go(1)" id="next">›</button>
+</header>
+<div class="mood" id="mood"></div>
+
+<div id="today">
+  <div id="status"></div>
+  <div id="timer"></div>
+  <div class="grid">
+    <button class="tile feed" onclick="start('feed','G')"><span class="e">🤱</span>Sein gauche<span class="hint" id="hG"></span></button>
+    <button class="tile feed" onclick="start('feed','D')"><span class="e">🤱</span>Sein droit<span class="hint" id="hD"></span></button>
+    <button class="tile bottle" onclick="bottle()"><span class="e">🍼</span>Biberon</button>
+    <button class="tile diaper" onclick="change()"><span class="e">🧷</span>Change</button>
+    <button class="tile sleep" onclick="start('sleep')"><span class="e">🌙</span>Dodo</button>
+    <button class="tile care" onclick="more()"><span class="e">🛁</span>Soins &amp; santé</button>
+  </div>
+</div>
+
+<div class="sum" id="sum"></div>
+<h2>Journée</h2>
+<div id="list"></div>
+<h2>Notes</h2>
+<textarea id="note" placeholder="Une remarque pour la sage-femme, le pédiatre…" oninput="localStorage['note:'+key(day)]=this.value"></textarea>
+
+<dialog id="sheet"><form method="dialog" id="form"></form></dialog>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s), DAY = 864e5;
+let ev = JSON.parse(localStorage.ev || '[]'), act = JSON.parse(localStorage.act || 'null');
+const sod = t => { const d = new Date(t); d.setHours(0,0,0,0); return +d };
+let day = sod(Date.now());
+const key = t => new Date(t).toLocaleDateString('sv');
+const hm = t => new Date(t).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+const ago = ms => ms < 6e4 ? 'à l’instant' : 'il y a ' + dur(ms);
+const dur = ms => { const m = Math.max(0, Math.round(ms/6e4)); return m < 60 ? m+' min' : Math.floor(m/60)+' h '+String(m%60).padStart(2,'0') };
+const clock = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0') };
+
+function save(msg){ localStorage.ev = JSON.stringify(ev); localStorage.act = JSON.stringify(act); render(); if (msg) toast(msg) }
+function add(o){ o.id = Date.now() + Math.random(); o.t ??= Date.now(); ev.push(o); save('Noté ✓') }
+function toast(m){ const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(e.h); e.h = setTimeout(() => e.classList.remove('on'), 1400) }
+
+// Timers: starting one ends the other (baby can't feed and sleep at once).
+function stop(){
+  if (!act) return;
+  const now = Date.now();
+  if (act.type == 'feed') ev.push({id:now, type:'feed', side:act.side, t:act.t, dur:Math.max(1, Math.round((now-act.t)/6e4))});
+  else ev.push({id:now, type:'sleep', t:act.t, end:now});
+  act = null; save('Noté ✓');
+}
+function start(type, side){
+  if (act && act.type == type && act.side == side) return;
+  stop(); act = {type, side, t:Date.now()}; save();
+}
+function cancel(){ act = null; save() }
+
+const label = e => ({
+  feed:  ['🤱 Tétée ' + (e.side == 'G' ? 'gauche' : 'droite'), e.dur ? e.dur+' min' : ''],
+  bottle:['🍼 Biberon', e.ml ? e.ml+' ml' : ''],
+  diaper:['🧷 Change', [e.pee && 'pipi', e.poo && 'selles'].filter(Boolean).join(' + ')],
+  sleep: ['🌙 Dodo', e.end ? 'jusqu’à '+hm(e.end)+' · '+dur(e.end-e.t) : ''],
+  care:  ['🛁 '+e.what, ''],
+  med:   ['💊 '+e.name, ''],
+  temp:  ['🌡️ Température', e.v+' °C'],
+})[e.type];
+
+function render(){
+  const today = sod(Date.now()), isToday = day == today;
+  $('#title').textContent = isToday ? 'Aujourd’hui' : day == today-DAY ? 'Hier'
+    : new Date(day).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+  $('#next').style.visibility = isToday ? 'hidden' : 'visible';
+  $('#today').style.display = isToday ? '' : 'none';
+
+  const mood = localStorage['mood:'+key(day)];
+  $('#mood').innerHTML = ['😄','🙂','😕','😭','😴'].map(m => `<button class="${m==mood?'on':''}" onclick="setMood('${m}')">${m}</button>`).join('');
+
+  // Status: time since last meal + which breast next
+  const meals = ev.filter(e => e.type == 'feed' || e.type == 'bottle').sort((a,b) => b.t-a.t);
+  const last = meals[0], lastSide = ev.filter(e => e.type == 'feed').sort((a,b) => b.t-a.t)[0];
+  const lastDiaper = ev.filter(e => e.type == 'diaper').sort((a,b) => b.t-a.t)[0];
+  $('#status').innerHTML = last
+    ? `<div class="big">Dernier repas ${ago(Date.now()-last.t)}</div>
+       <div class="small">à ${hm(last.t)} · ${label(last)[0].slice(3)}${lastDiaper ? ' · dernier change '+ago(Date.now()-lastDiaper.t) : ''}</div>`
+    : `<div class="big">Bienvenue 🤍</div><div class="small">Touchez un bouton pour noter.</div>`;
+  const next = lastSide ? (lastSide.side == 'G' ? 'D' : 'G') : null;
+  $('#hG').textContent = next == 'G' ? 'à suivre' : '';
+  $('#hD').textContent = next == 'D' ? 'à suivre' : '';
+
+  // Home-screen widget summary (absolute times, so it never goes stale)
+  if (window.Android) Android.widget(
+    act ? (act.type == 'feed' ? '🤱 Tétée ' + (act.side == 'G' ? 'gauche' : 'droite') : '🌙 Dodo') + ' depuis ' + hm(act.t)
+        : last ? 'Dernier repas à ' + hm(last.t) + ' · ' + label(last)[0].slice(3) : 'Aucun repas noté',
+    [next && 'À suivre : sein ' + (next == 'G' ? 'gauche' : 'droit'), lastDiaper && 'Change à ' + hm(lastDiaper.t)].filter(Boolean).join(' · ') || ' ');
+
+  // Running timer
+  const tm = $('#timer');
+  if (act) {
+    tm.style.display = 'block';
+    tm.className = act.type;
+    const name = act.type == 'feed' ? 'Tétée ' + (act.side == 'G' ? 'gauche' : 'droite') : 'Dodo';
+    tm.innerHTML = `<div>${name} depuis ${hm(act.t)}</div><div class="t" id="clk">${clock(Date.now()-act.t)}</div>
+      <div class="row"><button onclick="cancel()">Annuler</button>
+      ${act.type == 'feed' ? `<button onclick="start('feed','${act.side=='G'?'D':'G'}')">Changer de sein</button>` : ''}
+      <button class="stop" onclick="stop()">${act.type == 'feed' ? 'Terminer' : 'Réveil'}</button></div>`;
+  } else tm.style.display = 'none';
+
+  // Day summary + list
+  const list = ev.filter(e => sod(e.t) == day).sort((a,b) => b.t-a.t);
+  const n = t => list.filter(e => e.type == t);
+  const ml = n('bottle').reduce((s,e) => s + (+e.ml||0), 0);
+  const sleep = n('sleep').reduce((s,e) => s + (e.end-e.t), 0);
+  const d = n('diaper');
+  $('#sum').innerHTML = `<div><b>${n('feed').length + n('bottle').length}</b> repas${ml ? ' · '+ml+' ml' : ''}</div>
+    <div><b>${d.length}</b> changes · 💧${d.filter(e=>e.pee).length} 💩${d.filter(e=>e.poo).length}</div>
+    <div>🌙 <b>${dur(sleep)}</b></div>`;
+  $('#list').innerHTML = list.length ? list.map(e => { const [a,b] = label(e);
+    return `<button class="it" onclick="edit(${e.id})"><span class="h">${hm(e.t)}</span><span>${a}</span><span class="d">${b}</span></button>` }).join('')
+    : '<div class="empty">Rien de noté pour l’instant</div>';
+  $('#note').value = localStorage['note:'+key(day)] || '';
+}
+
+function go(n){ day = sod(day + n*DAY + DAY/2); render(); scrollTo(0,0) }
+function setMood(m){ const k = 'mood:'+key(day); localStorage[k] = localStorage[k] == m ? '' : m; render() }
+
+// ---- bottom sheet ----
+let onOk;
+function sheet(title, html, ok){
+  $('#form').innerHTML = `<h3>${title}</h3>${html}`; onOk = ok; $('#sheet').showModal();
+}
+function closeSheet(){ const s = $('#sheet'); if (!s.open) return false; s.close(); return true }
+$('#form').onsubmit = e => { const v = e.submitter?.value; if (v && v != 'no' && v != 'del' && onOk) onOk(new FormData($('#form')), v) };
+$('#sheet').onclick = e => { if (e.target.id == 'sheet') closeSheet() };   // tap backdrop to close
+
+const timeField = t => `<label class="f">Heure <input type="time" name="time" value="${hm(t)}"></label>`;
+const actions = (del) => `<div class="act">${del ? '<button value="del" class="del">Supprimer</button>' : ''}<button value="no">Annuler</button><button value="ok" class="ok">OK</button></div>`;
+// Apply HH:MM to the day of `base`; a time in the future means "yesterday evening".
+function at(base, v){ const [h,m] = v.split(':'), d = new Date(base); d.setHours(h, m, 0, 0); let t = +d; if (t > Date.now()+6e4) t -= DAY; return t }
+
+function bottle(){
+  sheet('🍼 Biberon', `<div class="chips">${[30,60,90,120,150,180,210].map(v => `<button type="button" onclick="pick(this,${v})">${v}</button>`).join('')}</div>
+    <label class="f">Quantité <input type="number" inputmode="numeric" name="ml" placeholder="ml"></label>${timeField(Date.now())}${actions()}`,
+    f => add({type:'bottle', ml:+f.get('ml')||0, t:at(Date.now(), f.get('time'))}));
+}
+function pick(b, v){ document.querySelectorAll('.chips button').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('[name=ml]').value = v }
+
+function change(){
+  sheet('🧷 Change', `<div class="opts">
+    <button value="p" class="diaper">💧 Pipi</button>
+    <button value="s" class="diaper">💩 Selles</button>
+    <button value="b" class="diaper">💧💩 Les deux</button></div>
+    ${timeField(Date.now())}<div class="act"><button value="no">Annuler</button></div>`,
+    (f, k) => add({type:'diaper', pee:k != 's', poo:k != 'p', t:at(Date.now(), f.get('time'))}));
+}
+function more(){
+  const soins = ['Soin du nez','Nettoyage du visage','Vitamines','Bain','Soin du cordon'];
+  sheet('🛁 Soins & santé', `<div class="chips">${soins.map(s => `<button value="${s}">${s}</button>`).join('')}</div>
+    <label class="f">💊 Médicament <input name="med" placeholder="nom, dose"></label>
+    <label class="f">🌡️ Température <input type="number" step="0.1" inputmode="decimal" name="temp" placeholder="°C"></label>
+    ${timeField(Date.now())}${actions()}`,
+    (f, v) => { const t = at(Date.now(), f.get('time'));
+      if (v != 'ok') return add({type:'care', what:v, t});
+      if (f.get('med')) add({type:'med', name:f.get('med'), t});
+      if (f.get('temp')) add({type:'temp', v:f.get('temp').replace(',','.'), t}); });
+}
+
+function edit(id){
+  const e = ev.find(x => x.id == id);
+  const extra = e.type == 'feed' ? `<label class="f">Durée <input type="number" inputmode="numeric" name="x" value="${e.dur||''}" placeholder="min"></label>`
+    : e.type == 'bottle' ? `<label class="f">Quantité <input type="number" inputmode="numeric" name="x" value="${e.ml||''}" placeholder="ml"></label>`
+    : e.type == 'temp' ? `<label class="f">Température <input type="number" step="0.1" name="x" value="${e.v}"></label>`
+    : e.type == 'sleep' ? `<label class="f">Réveil <input type="time" name="x" value="${hm(e.end)}"></label>` : '';
+  sheet(label(e)[0], timeField(e.t) + extra + actions(true), f => {
+    const t = at(e.t, f.get('time')), x = f.get('x');
+    if (e.type == 'sleep') { e.end = at(e.end, x); if (e.end < t) e.end += DAY }
+    else if (x != null) e[{feed:'dur', bottle:'ml', temp:'v'}[e.type]] = x;
+    e.t = t; save('Modifié ✓');
+  });
+  $('.del').onclick = () => { if (confirm('Supprimer cette entrée ?')) { ev = ev.filter(x => x != e); save('Supprimé') } };
+}
+
+render();
+setInterval(() => { if (act) $('#clk').textContent = clock(Date.now()-act.t) }, 1000);
+setInterval(render, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { day = sod(Date.now()); render() } });
+</script>
+</body>
+</html>
