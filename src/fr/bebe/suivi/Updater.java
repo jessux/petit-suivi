@@ -30,7 +30,7 @@ class Updater {
         for (int i = 0; i < assets.length(); i++)
           if (assets.getJSONObject(i).getString("name").endsWith(".apk")) url = assets.getJSONObject(i).getString("browser_download_url");
         if (url == null) return;
-        toast(a, "Mise à jour " + latest + " en cours de téléchargement…");
+        toast(a, a.getString(R.string.update_dl, latest));
         install(a, url);
       } catch (Exception e) { /* offline or GitHub down: try again next launch */ }
     }}).start();
@@ -71,7 +71,7 @@ class Updater {
   static void onStatus(Activity a, Intent i) {
     int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
     if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) a.startActivity((Intent) i.getParcelableExtra(Intent.EXTRA_INTENT));
-    else if (st != PackageInstaller.STATUS_SUCCESS) toast(a, "Mise à jour impossible : " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+    else if (st != PackageInstaller.STATUS_SUCCESS) toast(a, a.getString(R.string.update_fail, i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)));
   }
 
   static void toast(final Activity a, final String m) {

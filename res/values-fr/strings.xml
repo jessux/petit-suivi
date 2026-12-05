@@ -1,0 +1,5 @@
+<resources>
+  <string name="open_app">Ouvrez l’application pour commencer</string>
+  <string name="update_dl">Mise à jour %s en cours de téléchargement…</string>
+  <string name="update_fail">Mise à jour impossible : %s</string>
+</resources>

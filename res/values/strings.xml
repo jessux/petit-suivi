@@ -1,0 +1,5 @@
+<resources>
+  <string name="open_app">Open the app to get started</string>
+  <string name="update_dl">Downloading update %s…</string>
+  <string name="update_fail">Update failed: %s</string>
+</resources>

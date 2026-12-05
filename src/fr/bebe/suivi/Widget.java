@@ -19,7 +19,7 @@ public class Widget extends AppWidgetProvider {
     SharedPreferences p = c.getSharedPreferences("w", 0);
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
     v.setTextViewText(R.id.t1, p.getString("a", "Petit Suivi"));
-    v.setTextViewText(R.id.t2, p.getString("b", "Ouvrez l’application pour commencer"));
+    v.setTextViewText(R.id.t2, p.getString("b", c.getString(R.string.open_app)));
     for (int i = 0; i < ACTIONS.length; i++) {
       Intent it = new Intent(c, MainActivity.class).setAction(ACTIONS[i]);
       v.setOnClickPendingIntent(BUTTONS[i], PendingIntent.getActivity(c, i, it, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));

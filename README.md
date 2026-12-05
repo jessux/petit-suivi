@@ -28,6 +28,7 @@ Petit Suivi remplace ce carnet : de grosses tuiles, et la réponse aux deux ques
 - 🌗 Mode sombre automatique pour les tétées de nuit
 - 🏠 **Widget** d'écran d'accueil : dernier repas, sein à suivre, boutons rapides
 - 🔄 **Mise à jour automatique** depuis les releases GitHub
+- 🌍 **Langue du téléphone** détectée automatiquement : français, English, español, Deutsch, italiano, português (ajouter une langue : copier un bloc dans [`assets/i18n.js`](assets/i18n.js))
 - 🔒 Aucune donnée ne quitte le téléphone, aucun compte, aucun traceur
 
 ## Installation

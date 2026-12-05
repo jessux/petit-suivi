@@ -93,19 +93,24 @@ label.f input{font:inherit;font-size:18px;border:0;background:none;color:var(--i
 <dialog id="sheet"><form method="dialog" id="form"></form></dialog>
 <div id="toast"></div>
 
+<script src="i18n.js"></script>
 <script>
 const $ = s => document.querySelector(s), DAY = 864e5;
+// Follows the phone's language; French when the language isn't translated.
+const LOC = new URLSearchParams(location.search).get('lang') || navigator.language || 'fr', T = I18N[LOC.slice(0,2)] || {};
+const t = (s, ...a) => String(T[s] || s).replace(/\{(\d)\}/g, (_, i) => a[i]);
 let ev = JSON.parse(localStorage.ev || '[]'), act = JSON.parse(localStorage.act || 'null');
 const sod = t => { const d = new Date(t); d.setHours(0,0,0,0); return +d };
 let day = sod(Date.now());
 const key = t => new Date(t).toLocaleDateString('sv');
-const hm = t => new Date(t).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
-const ago = ms => ms < 6e4 ? 'à l’instant' : 'il y a ' + dur(ms);
+const hm = x => new Date(x).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'});
+const hh = x => new Date(x).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});   // <input type=time> needs 24h HH:MM
+const ago = ms => ms < 6e4 ? t('à l’instant') : t('il y a {0}', dur(ms));
 const dur = ms => { const m = Math.max(0, Math.round(ms/6e4)); return m < 60 ? m+' min' : Math.floor(m/60)+' h '+String(m%60).padStart(2,'0') };
 const clock = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0') };
 
 function save(msg){ localStorage.ev = JSON.stringify(ev); localStorage.act = JSON.stringify(act); render(); if (msg) toast(msg) }
-function add(o){ o.id = Date.now() + Math.random(); o.t ??= Date.now(); ev.push(o); save('Noté ✓') }
+function add(o){ o.id = Date.now() + Math.random(); o.t ??= Date.now(); ev.push(o); save(t('Noté ✓')) }
 function toast(m){ const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(e.h); e.h = setTimeout(() => e.classList.remove('on'), 1400) }
 
 // Timers: starting one ends the other (baby can't feed and sleep at once).
@@ -114,7 +119,7 @@ function stop(){
   const now = Date.now();
   if (act.type == 'feed') ev.push({id:now, type:'feed', side:act.side, t:act.t, dur:Math.max(1, Math.round((now-act.t)/6e4))});
   else ev.push({id:now, type:'sleep', t:act.t, end:now});
-  act = null; save('Noté ✓');
+  act = null; save(t('Noté ✓'));
 }
 function start(type, side){
   if (act && act.type == type && act.side == side) return;
@@ -123,19 +128,19 @@ function start(type, side){
 function cancel(){ act = null; save() }
 
 const label = e => ({
-  feed:  ['🤱 Tétée ' + (e.side == 'G' ? 'gauche' : 'droite'), e.dur ? e.dur+' min' : ''],
-  bottle:['🍼 Biberon', e.ml ? e.ml+' ml' : ''],
-  diaper:['🧷 Change', [e.pee && 'pipi', e.poo && 'selles'].filter(Boolean).join(' + ')],
-  sleep: ['🌙 Dodo', e.end ? 'jusqu’à '+hm(e.end)+' · '+dur(e.end-e.t) : ''],
-  care:  ['🛁 '+e.what, ''],
+  feed:  ['🤱 ' + t(e.side == 'G' ? 'Tétée gauche' : 'Tétée droite'), e.dur ? e.dur+' min' : ''],
+  bottle:['🍼 ' + t('Biberon'), e.ml ? e.ml+' ml' : ''],
+  diaper:['🧷 ' + t('Change'), [e.pee && t('pipi'), e.poo && t('selles')].filter(Boolean).join(' + ')],
+  sleep: ['🌙 ' + t('Dodo'), e.end ? t('jusqu’à {0}', hm(e.end))+' · '+dur(e.end-e.t) : ''],
+  care:  ['🛁 '+t(e.what), ''],
   med:   ['💊 '+e.name, ''],
-  temp:  ['🌡️ Température', e.v+' °C'],
+  temp:  ['🌡️ ' + t('Température'), e.v+' °C'],
 })[e.type];
 
 function render(){
   const today = sod(Date.now()), isToday = day == today;
-  $('#title').textContent = isToday ? 'Aujourd’hui' : day == today-DAY ? 'Hier'
-    : new Date(day).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+  $('#title').textContent = isToday ? t('Aujourd’hui') : day == today-DAY ? t('Hier')
+    : new Date(day).toLocaleDateString(LOC, {weekday:'long', day:'numeric', month:'long'});
   $('#next').style.visibility = isToday ? 'hidden' : 'visible';
   $('#today').style.display = isToday ? '' : 'none';
 
@@ -147,29 +152,29 @@ function render(){
   const last = meals[0], lastSide = ev.filter(e => e.type == 'feed').sort((a,b) => b.t-a.t)[0];
   const lastDiaper = ev.filter(e => e.type == 'diaper').sort((a,b) => b.t-a.t)[0];
   $('#status').innerHTML = last
-    ? `<div class="big">Dernier repas ${ago(Date.now()-last.t)}</div>
-       <div class="small">à ${hm(last.t)} · ${label(last)[0].slice(3)}${lastDiaper ? ' · dernier change '+ago(Date.now()-lastDiaper.t) : ''}</div>`
-    : `<div class="big">Bienvenue 🤍</div><div class="small">Touchez un bouton pour noter.</div>`;
+    ? `<div class="big">${t('Dernier repas {0}', ago(Date.now()-last.t))}</div>
+       <div class="small">${t('à {0}', hm(last.t))} · ${label(last)[0].slice(3)}${lastDiaper ? ' · '+t('dernier change {0}', ago(Date.now()-lastDiaper.t)) : ''}</div>`
+    : `<div class="big">${t('Bienvenue 🤍')}</div><div class="small">${t('Touchez un bouton pour noter.')}</div>`;
   const next = lastSide ? (lastSide.side == 'G' ? 'D' : 'G') : null;
-  $('#hG').textContent = next == 'G' ? 'à suivre' : '';
-  $('#hD').textContent = next == 'D' ? 'à suivre' : '';
+  $('#hG').textContent = next == 'G' ? t('à suivre') : '';
+  $('#hD').textContent = next == 'D' ? t('à suivre') : '';
 
   // Home-screen widget summary (absolute times, so it never goes stale)
   if (window.Android) Android.widget(
-    act ? (act.type == 'feed' ? '🤱 Tétée ' + (act.side == 'G' ? 'gauche' : 'droite') : '🌙 Dodo') + ' depuis ' + hm(act.t)
-        : last ? 'Dernier repas à ' + hm(last.t) + ' · ' + label(last)[0].slice(3) : 'Aucun repas noté',
-    [next && 'À suivre : sein ' + (next == 'G' ? 'gauche' : 'droit'), lastDiaper && 'Change à ' + hm(lastDiaper.t)].filter(Boolean).join(' · ') || ' ');
+    act ? t('{0} depuis {1}', act.type == 'feed' ? '🤱 ' + t(act.side == 'G' ? 'Tétée gauche' : 'Tétée droite') : '🌙 ' + t('Dodo'), hm(act.t))
+        : last ? t('Dernier repas à {0}', hm(last.t)) + ' · ' + label(last)[0].slice(3) : t('Aucun repas noté'),
+    [next && t(next == 'G' ? 'À suivre : sein gauche' : 'À suivre : sein droit'), lastDiaper && t('Change à {0}', hm(lastDiaper.t))].filter(Boolean).join(' · ') || ' ');
 
   // Running timer
   const tm = $('#timer');
   if (act) {
     tm.style.display = 'block';
     tm.className = act.type;
-    const name = act.type == 'feed' ? 'Tétée ' + (act.side == 'G' ? 'gauche' : 'droite') : 'Dodo';
-    tm.innerHTML = `<div>${name} depuis ${hm(act.t)}</div><div class="t" id="clk">${clock(Date.now()-act.t)}</div>
-      <div class="row"><button onclick="cancel()">Annuler</button>
-      ${act.type == 'feed' ? `<button onclick="start('feed','${act.side=='G'?'D':'G'}')">Changer de sein</button>` : ''}
-      <button class="stop" onclick="stop()">${act.type == 'feed' ? 'Terminer' : 'Réveil'}</button></div>`;
+    const name = t(act.type == 'feed' ? (act.side == 'G' ? 'Tétée gauche' : 'Tétée droite') : 'Dodo');
+    tm.innerHTML = `<div>${t('{0} depuis {1}', name, hm(act.t))}</div><div class="t" id="clk">${clock(Date.now()-act.t)}</div>
+      <div class="row"><button onclick="cancel()">${t('Annuler')}</button>
+      ${act.type == 'feed' ? `<button onclick="start('feed','${act.side=='G'?'D':'G'}')">${t('Changer de sein')}</button>` : ''}
+      <button class="stop" onclick="stop()">${t(act.type == 'feed' ? 'Terminer' : 'Réveil')}</button></div>`;
   } else tm.style.display = 'none';
 
   // Day summary + list
@@ -178,12 +183,12 @@ function render(){
   const ml = n('bottle').reduce((s,e) => s + (+e.ml||0), 0);
   const sleep = n('sleep').reduce((s,e) => s + (e.end-e.t), 0);
   const d = n('diaper');
-  $('#sum').innerHTML = `<div><b>${n('feed').length + n('bottle').length}</b> repas${ml ? ' · '+ml+' ml' : ''}</div>
-    <div><b>${d.length}</b> changes · 💧${d.filter(e=>e.pee).length} 💩${d.filter(e=>e.poo).length}</div>
+  $('#sum').innerHTML = `<div>${t('<b>{0}</b> repas', n('feed').length + n('bottle').length)}${ml ? ' · '+ml+' ml' : ''}</div>
+    <div>${t('<b>{0}</b> changes', d.length)} · 💧${d.filter(e=>e.pee).length} 💩${d.filter(e=>e.poo).length}</div>
     <div>🌙 <b>${dur(sleep)}</b></div>`;
   $('#list').innerHTML = list.length ? list.map(e => { const [a,b] = label(e);
     return `<button class="it" onclick="edit(${e.id})"><span class="h">${hm(e.t)}</span><span>${a}</span><span class="d">${b}</span></button>` }).join('')
-    : '<div class="empty">Rien de noté pour l’instant</div>';
+    : '<div class="empty">'+t('Rien de noté pour l’instant')+'</div>';
   $('#note').value = localStorage['note:'+key(day)] || '';
 }
 
@@ -199,52 +204,57 @@ function closeSheet(){ const s = $('#sheet'); if (!s.open) return false; s.close
 $('#form').onsubmit = e => { const v = e.submitter?.value; if (v && v != 'no' && v != 'del' && onOk) onOk(new FormData($('#form')), v) };
 $('#sheet').onclick = e => { if (e.target.id == 'sheet') closeSheet() };   // tap backdrop to close
 
-const timeField = t => `<label class="f">Heure <input type="time" name="time" value="${hm(t)}"></label>`;
-const actions = (del) => `<div class="act">${del ? '<button value="del" class="del">Supprimer</button>' : ''}<button value="no">Annuler</button><button value="ok" class="ok">OK</button></div>`;
+const timeField = x => `<label class="f">${t('Heure')} <input type="time" name="time" value="${hh(x)}"></label>`;
+const actions = (del) => `<div class="act">${del ? '<button value="del" class="del">'+t('Supprimer')+'</button>' : ''}<button value="no">${t('Annuler')}</button><button value="ok" class="ok">OK</button></div>`;
 // Apply HH:MM to the day of `base`; a time in the future means "yesterday evening".
 function at(base, v){ const [h,m] = v.split(':'), d = new Date(base); d.setHours(h, m, 0, 0); let t = +d; if (t > Date.now()+6e4) t -= DAY; return t }
 
 function bottle(){
-  sheet('🍼 Biberon', `<div class="chips">${[30,60,90,120,150,180,210].map(v => `<button type="button" onclick="pick(this,${v})">${v}</button>`).join('')}</div>
-    <label class="f">Quantité <input type="number" inputmode="numeric" name="ml" placeholder="ml"></label>${timeField(Date.now())}${actions()}`,
+  sheet('🍼 ' + t('Biberon'), `<div class="chips">${[30,60,90,120,150,180,210].map(v => `<button type="button" onclick="pick(this,${v})">${v}</button>`).join('')}</div>
+    <label class="f">${t('Quantité')} <input type="number" inputmode="numeric" name="ml" placeholder="ml"></label>${timeField(Date.now())}${actions()}`,
     f => add({type:'bottle', ml:+f.get('ml')||0, t:at(Date.now(), f.get('time'))}));
 }
 function pick(b, v){ document.querySelectorAll('.chips button').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('[name=ml]').value = v }
 
 function change(){
-  sheet('🧷 Change', `<div class="opts">
-    <button value="p" class="diaper">💧 Pipi</button>
-    <button value="s" class="diaper">💩 Selles</button>
-    <button value="b" class="diaper">💧💩 Les deux</button></div>
-    ${timeField(Date.now())}<div class="act"><button value="no">Annuler</button></div>`,
+  sheet('🧷 ' + t('Change'), `<div class="opts">
+    <button value="p" class="diaper">💧 ${t('Pipi')}</button>
+    <button value="s" class="diaper">💩 ${t('Selles')}</button>
+    <button value="b" class="diaper">💧💩 ${t('Les deux')}</button></div>
+    ${timeField(Date.now())}<div class="act"><button value="no">${t('Annuler')}</button></div>`,
     (f, k) => add({type:'diaper', pee:k != 's', poo:k != 'p', t:at(Date.now(), f.get('time'))}));
 }
 function more(){
   const soins = ['Soin du nez','Nettoyage du visage','Vitamines','Bain','Soin du cordon'];
-  sheet('🛁 Soins & santé', `<div class="chips">${soins.map(s => `<button value="${s}">${s}</button>`).join('')}</div>
-    <label class="f">💊 Médicament <input name="med" placeholder="nom, dose"></label>
-    <label class="f">🌡️ Température <input type="number" step="0.1" inputmode="decimal" name="temp" placeholder="°C"></label>
+  sheet('🛁 ' + t('Soins & santé'), `<div class="chips">${soins.map(s => `<button value="${s}">${t(s)}</button>`).join('')}</div>
+    <label class="f">💊 ${t('Médicament')} <input name="med" placeholder="${t('nom, dose')}"></label>
+    <label class="f">🌡️ ${t('Température')} <input type="number" step="0.1" inputmode="decimal" name="temp" placeholder="°C"></label>
     ${timeField(Date.now())}${actions()}`,
-    (f, v) => { const t = at(Date.now(), f.get('time'));
-      if (v != 'ok') return add({type:'care', what:v, t});
-      if (f.get('med')) add({type:'med', name:f.get('med'), t});
-      if (f.get('temp')) add({type:'temp', v:f.get('temp').replace(',','.'), t}); });
+    (f, v) => { const ts = at(Date.now(), f.get('time'));
+      if (v != 'ok') return add({type:'care', what:v, t:ts});
+      if (f.get('med')) add({type:'med', name:f.get('med'), t:ts});
+      if (f.get('temp')) add({type:'temp', v:f.get('temp').replace(',','.'), t:ts}); });
 }
 
 function edit(id){
   const e = ev.find(x => x.id == id);
-  const extra = e.type == 'feed' ? `<label class="f">Durée <input type="number" inputmode="numeric" name="x" value="${e.dur||''}" placeholder="min"></label>`
-    : e.type == 'bottle' ? `<label class="f">Quantité <input type="number" inputmode="numeric" name="x" value="${e.ml||''}" placeholder="ml"></label>`
-    : e.type == 'temp' ? `<label class="f">Température <input type="number" step="0.1" name="x" value="${e.v}"></label>`
-    : e.type == 'sleep' ? `<label class="f">Réveil <input type="time" name="x" value="${hm(e.end)}"></label>` : '';
+  const extra = e.type == 'feed' ? `<label class="f">${t('Durée')} <input type="number" inputmode="numeric" name="x" value="${e.dur||''}" placeholder="min"></label>`
+    : e.type == 'bottle' ? `<label class="f">${t('Quantité')} <input type="number" inputmode="numeric" name="x" value="${e.ml||''}" placeholder="ml"></label>`
+    : e.type == 'temp' ? `<label class="f">${t('Température')} <input type="number" step="0.1" name="x" value="${e.v}"></label>`
+    : e.type == 'sleep' ? `<label class="f">${t('Réveil')} <input type="time" name="x" value="${hh(e.end)}"></label>` : '';
   sheet(label(e)[0], timeField(e.t) + extra + actions(true), f => {
-    const t = at(e.t, f.get('time')), x = f.get('x');
-    if (e.type == 'sleep') { e.end = at(e.end, x); if (e.end < t) e.end += DAY }
+    const ts = at(e.t, f.get('time')), x = f.get('x');
+    if (e.type == 'sleep') { e.end = at(e.end, x); if (e.end < ts) e.end += DAY }
     else if (x != null) e[{feed:'dur', bottle:'ml', temp:'v'}[e.type]] = x;
-    e.t = t; save('Modifié ✓');
+    e.t = ts; save(t('Modifié ✓'));
   });
-  $('.del').onclick = () => { if (confirm('Supprimer cette entrée ?')) { ev = ev.filter(x => x != e); save('Supprimé') } };
+  $('.del').onclick = () => { if (confirm(t('Supprimer cette entrée ?'))) { ev = ev.filter(x => x != e); save(t('Supprimé')) } };
 }
+
+// Static texts of the page, translated once.
+const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+for (let n; n = tw.nextNode();) { const s = n.nodeValue.trim(); if (T[s]) n.nodeValue = n.nodeValue.replace(s, T[s]) }
+$('#note').placeholder = t($('#note').placeholder); document.documentElement.lang = LOC;
 
 render();
 setInterval(() => { if (act) $('#clk').textContent = clock(Date.now()-act.t) }, 1000);
