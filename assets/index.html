@@ -59,6 +59,17 @@ label.f input{font:inherit;font-size:18px;border:0;background:none;color:var(--i
 .act button{flex:1;padding:16px;border-radius:16px;font-weight:600;background:var(--card)}
 .act .ok{background:var(--ink);color:var(--bg)}
 .act .del{color:#c0574b;flex:0 0 auto;padding:16px 18px}
+.report-btn{width:100%;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:600;margin-bottom:4px}
+dialog{max-height:88vh}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.kpi b{display:block;font-size:22px}
+.kpi span{color:var(--muted);font-size:13px}
+.rep{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:8px}
+.rep .top{display:flex;justify-content:space-between;font-weight:600}
+.rep .bar{height:6px;border-radius:3px;background:var(--feed);margin:6px 0}
+.rep .bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.rep .sub{color:var(--muted);font-size:13px}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;font-weight:600}
 #toast.on{opacity:1}
 </style>
@@ -85,6 +96,7 @@ label.f input{font:inherit;font-size:18px;border:0;background:none;color:var(--i
 </div>
 
 <div class="sum" id="sum"></div>
+<button class="report-btn" onclick="report(7)">📊 <span>Bilan</span></button>
 <h2>Journée</h2>
 <div id="list"></div>
 <h2>Notes</h2>
@@ -108,6 +120,9 @@ const hh = x => new Date(x).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:
 const ago = ms => ms < 6e4 ? t('à l’instant') : t('il y a {0}', dur(ms));
 const dur = ms => { const m = Math.max(0, Math.round(ms/6e4)); return m < 60 ? m+' min' : Math.floor(m/60)+' h '+String(m%60).padStart(2,'0') };
 const clock = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0') };
+
+// A meal counts from when it ended: feed start + duration (bottles have no duration).
+const mealEnd = e => e.t + (+e.dur || 0) * 6e4;
 
 function save(msg){ localStorage.ev = JSON.stringify(ev); localStorage.act = JSON.stringify(act); render(); if (msg) toast(msg) }
 function add(o){ o.id = Date.now() + Math.random(); o.t ??= Date.now(); ev.push(o); save(t('Noté ✓')) }
@@ -148,12 +163,12 @@ function render(){
   $('#mood').innerHTML = ['😄','🙂','😕','😭','😴'].map(m => `<button class="${m==mood?'on':''}" onclick="setMood('${m}')">${m}</button>`).join('');
 
   // Status: time since last meal + which breast next
-  const meals = ev.filter(e => e.type == 'feed' || e.type == 'bottle').sort((a,b) => b.t-a.t);
+  const meals = ev.filter(e => e.type == 'feed' || e.type == 'bottle').sort((a,b) => mealEnd(b)-mealEnd(a));
   const last = meals[0], lastSide = ev.filter(e => e.type == 'feed').sort((a,b) => b.t-a.t)[0];
   const lastDiaper = ev.filter(e => e.type == 'diaper').sort((a,b) => b.t-a.t)[0];
   $('#status').innerHTML = last
-    ? `<div class="big">${t('Dernier repas {0}', ago(Date.now()-last.t))}</div>
-       <div class="small">${t('à {0}', hm(last.t))} · ${label(last)[0].slice(3)}${lastDiaper ? ' · '+t('dernier change {0}', ago(Date.now()-lastDiaper.t)) : ''}</div>`
+    ? `<div class="big">${t('Dernier repas {0}', ago(Date.now()-mealEnd(last)))}</div>
+       <div class="small">${t('à {0}', hm(mealEnd(last)))} · ${label(last)[0].slice(3)}${lastDiaper ? ' · '+t('dernier change {0}', ago(Date.now()-lastDiaper.t)) : ''}</div>`
     : `<div class="big">${t('Bienvenue 🤍')}</div><div class="small">${t('Touchez un bouton pour noter.')}</div>`;
   const next = lastSide ? (lastSide.side == 'G' ? 'D' : 'G') : null;
   $('#hG').textContent = next == 'G' ? t('à suivre') : '';
@@ -162,7 +177,7 @@ function render(){
   // Home-screen widget summary (absolute times, so it never goes stale)
   if (window.Android) Android.widget(
     act ? t('{0} depuis {1}', act.type == 'feed' ? '🤱 ' + t(act.side == 'G' ? 'Tétée gauche' : 'Tétée droite') : '🌙 ' + t('Dodo'), hm(act.t))
-        : last ? t('Dernier repas à {0}', hm(last.t)) + ' · ' + label(last)[0].slice(3) : t('Aucun repas noté'),
+        : last ? t('Dernier repas à {0}', hm(mealEnd(last))) + ' · ' + label(last)[0].slice(3) : t('Aucun repas noté'),
     [next && t(next == 'G' ? 'À suivre : sein gauche' : 'À suivre : sein droit'), lastDiaper && t('Change à {0}', hm(lastDiaper.t))].filter(Boolean).join(' · ') || ' ');
 
   // Running timer
@@ -234,6 +249,40 @@ function more(){
       if (v != 'ok') return add({type:'care', what:v, t:ts});
       if (f.get('med')) add({type:'med', name:f.get('med'), t:ts});
       if (f.get('temp')) add({type:'temp', v:f.get('temp').replace(',','.'), t:ts}); });
+}
+
+// ---- report: daily averages + one row per day; tap a day to open it ----
+function report(n){
+  const today = sod(Date.now());
+  const days = [...Array(n)].map((_, i) => sod(today - i*DAY + DAY/2)).map(d => {
+    const l = ev.filter(e => sod(e.t) == d), k = ty => l.filter(e => e.type == ty);
+    return { d, any: l.length > 0, meals: k('feed').length + k('bottle').length,
+      ml: k('bottle').reduce((s,e) => s + (+e.ml||0), 0), min: k('feed').reduce((s,e) => s + (+e.dur||0), 0),
+      pee: k('diaper').filter(e => e.pee).length, poo: k('diaper').filter(e => e.poo).length, diapers: k('diaper').length,
+      sleep: k('sleep').reduce((s,e) => s + (e.end-e.t), 0) };
+  });
+  const on = days.filter(x => x.any), avg = f => on.length ? on.reduce((s,x) => s + f(x), 0) / on.length : 0;   // days with entries only
+  // Gap between the end of a meal and the start of the next one, over the period.
+  const meals = ev.filter(e => (e.type == 'feed' || e.type == 'bottle') && e.t >= days[n-1].d).sort((a,b) => a.t-b.t);
+  const gaps = meals.slice(1).map((e, i) => e.t - mealEnd(meals[i])).filter(g => g > 0);
+  const max = Math.max(1, ...days.map(x => x.meals));
+  const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${t(l)}</span></div>`;
+  sheet('📊 ' + t('Bilan'), `
+    <div class="chips">${[7,30].map(p => `<button type="button" class="${p==n?'on':''}" onclick="report(${p})">${t('{0} jours', p)}</button>`).join('')}</div>
+    ${on.length ? `<h2 style="margin-top:0">${t('Moyenne par jour')}</h2><div class="kpis">
+      ${kpi(avg(x => x.meals).toFixed(1), 'repas / jour')}
+      ${avg(x => x.ml) ? kpi(Math.round(avg(x => x.ml)), 'ml / jour') : kpi(Math.round(avg(x => x.min)) + ' min', 'au sein / jour')}
+      ${kpi(avg(x => x.diapers).toFixed(1), 'changes / jour')}
+      ${kpi(dur(avg(x => x.sleep)), 'sommeil / jour')}
+      ${gaps.length ? kpi(dur(gaps.reduce((s,g) => s+g, 0) / gaps.length), 'entre deux repas') : ''}
+    </div>
+    ${on.map(x => `<button type="button" class="rep" onclick="closeSheet(); day=${x.d}; render(); scrollTo(0,0)">
+      <div class="top"><span>${x.d == today ? t('Aujourd’hui') : new Date(x.d).toLocaleDateString(LOC, {weekday:'short', day:'numeric', month:'short'})}</span><span>${t('{0} repas', x.meals)}</span></div>
+      <div class="bar"><i style="width:${x.meals/max*100}%"></i></div>
+      <div class="sub">${[x.min && t('{0} min au sein', x.min), x.ml && x.ml+' ml', '💧'+x.pee+' 💩'+x.poo, '🌙 '+dur(x.sleep)].filter(Boolean).join(' · ')}</div>
+    </button>`).join('')}`
+    : `<div class="empty">${t('Rien sur cette période')}</div>`}
+    <div class="act"><button value="no">${t('Fermer')}</button></div>`);
 }
 
 function edit(id){

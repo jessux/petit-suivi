@@ -1,4 +1,4 @@
-﻿# 🤍 Petit Suivi
+# 🤍 Petit Suivi
 
 **L'appli de suivi bébé pensée pour les parents fatigués.** Tétées, biberons, changes, dodo, soins : un toucher pour noter, rien d'autre.
 Gratuite, sans compte, sans pub, sans internet : les données restent sur le téléphone.
@@ -23,6 +23,7 @@ Petit Suivi remplace ce carnet : de grosses tuiles, et la réponse aux deux ques
 - 🧷 **Changes** pipi / selles
 - 🌙 **Sommeil** avec durée
 - 🛁 **Soins & santé** : nez, visage, vitamines, bain, cordon, médicaments, température
+- 📊 **Bilan** sur 7 ou 30 jours : moyennes par jour (repas, ml ou minutes au sein, changes, sommeil, intervalle entre repas) et détail jour par jour
 - 📋 Résumé du jour, historique jour par jour, notes pour la sage-femme ou le pédiatre, humeur du jour
 - ✏️ Heure modifiable pour noter après coup, modification et suppression des entrées
 - 🌗 Mode sombre automatique pour les tétées de nuit
