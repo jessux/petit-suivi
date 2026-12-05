@@ -34,6 +34,14 @@ Petit Suivi remplace ce carnet : de grosses tuiles, et la réponse aux deux ques
 
 ## Installation
 
+### iPhone (et tout navigateur)
+
+1. Ouvrir **https://jessux.github.io/petit-suivi/** dans **Safari**
+2. Bouton **Partager** → **Sur l'écran d'accueil**
+3. L'appli s'ouvre en plein écran et fonctionne hors ligne. Mise à jour automatique au lancement suivant.
+
+### Android
+
 1. Télécharger `Petit-Suivi.apk` depuis la [dernière release](https://github.com/jessux/petit-suivi/releases/latest)
 2. L'ouvrir sur le téléphone et autoriser l'installation (Android 8+)
 3. Optionnel : appui long sur l'écran d'accueil → Widgets → Petit Suivi
