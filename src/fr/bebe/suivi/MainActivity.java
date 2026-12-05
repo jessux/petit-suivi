@@ -28,9 +28,14 @@ public class MainActivity extends Activity {
     pending = js(getIntent());
     w.loadUrl("file:///android_asset/index.html");
     setContentView(w);
+    Updater.check(this);
   }
 
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); pending = js(i); run(); }
+  @Override protected void onNewIntent(Intent i) {
+    super.onNewIntent(i);
+    if (Updater.STATUS.equals(i.getAction())) { Updater.onStatus(this, i); return; }
+    pending = js(i); run();
+  }
 
   void run() { if (pending != null) { w.evaluateJavascript("closeSheet(); day = sod(Date.now()); render(); " + pending, null); pending = null; } }
 

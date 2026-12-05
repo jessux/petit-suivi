@@ -23,6 +23,8 @@ jobs:
         shell: pwsh
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '0' }}
+          VERSION_CODE: ${{ github.run_number }}0
         run: |
           # Same key as the installed app, otherwise Android refuses the update.
           # Without the secret, build.ps1 makes a throwaway key (APK installs fresh but can't update).
