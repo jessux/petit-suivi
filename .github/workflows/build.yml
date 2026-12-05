@@ -13,8 +13,8 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - name: SDK packages
         shell: pwsh
@@ -30,7 +30,7 @@ jobs:
           if ($env:KEYSTORE_B64) { [IO.File]::WriteAllBytes($env:KEYSTORE, [Convert]::FromBase64String($env:KEYSTORE_B64)) }
           else { Write-Output "::warning::Secret KEYSTORE_B64 absent : clé temporaire" }
           ./build.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: Petit-Suivi, path: Petit-Suivi.apk }
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
