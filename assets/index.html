@@ -42,6 +42,7 @@ header h1{font-size:19px;font-weight:600;margin:0;text-align:center}
 .tile{border-radius:22px;padding:18px 10px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:600;position:relative;transition:transform .1s}
 .tile:active{transform:scale(.96)}
 .tile .e{font-size:30px}
+.tile .side{font-size:26px;font-weight:800;color:var(--accent);margin-left:4px}   /* the 🤱 emoji is symmetric: the letter tells sides apart */
 .tile .hint{position:absolute;top:8px;right:12px;font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.5px}
 .feed{background:var(--feed)} .bottle{background:var(--bottle)} .diaper{background:var(--diaper)} .sleep{background:var(--sleep)} .care{background:var(--care)}
 .sum{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px;scrollbar-width:none}
@@ -94,8 +95,8 @@ dialog{max-height:88vh}
   <div id="status"></div>
   <div id="timer"></div>
   <div class="grid">
-    <button class="tile feed" onclick="start('feed','G')"><span class="e">🤱</span>Sein gauche<span class="hint" id="hG"></span></button>
-    <button class="tile feed" onclick="start('feed','D')"><span class="e" style="transform:scaleX(-1)">🤱</span>Sein droit<span class="hint" id="hD"></span></button>
+    <button class="tile feed" onclick="start('feed','G')"><span class="e">🤱<b class="side">G</b></span>Sein gauche<span class="hint" id="hG"></span></button>
+    <button class="tile feed" onclick="start('feed','D')"><span class="e">🤱<b class="side">D</b></span>Sein droit<span class="hint" id="hD"></span></button>
     <button class="tile bottle" onclick="bottle()"><span class="e">🍼</span>Biberon</button>
     <button class="tile diaper" onclick="change()"><span class="e">🧷</span>Change</button>
     <button class="tile sleep" onclick="start('sleep')"><span class="e">🌙</span>Dodo</button>
@@ -186,7 +187,8 @@ function render(){
   if (window.Android) Android.widget(
     act ? t('{0} depuis {1}', act.type == 'feed' ? '🤱 ' + t(act.side == 'G' ? 'Tétée gauche' : 'Tétée droite') : '🌙 ' + t('Dodo'), hm(act.t))
         : last ? t('Dernier repas à {0}', hm(mealEnd(last))) + ' · ' + label(last)[0].slice(3) : t('Aucun repas noté'),
-    [next && t(next == 'G' ? 'À suivre : sein gauche' : 'À suivre : sein droit'), lastDiaper && t('Change à {0}', hm(lastDiaper.t))].filter(Boolean).join(' · ') || ' ');
+    [next && t(next == 'G' ? 'À suivre : sein gauche' : 'À suivre : sein droit'), lastDiaper && t('Change à {0}', hm(lastDiaper.t))].filter(Boolean).join(' · ') || ' ',
+    act ? act.t : 0);   // start of the running timer: the widget's chronometer counts from it
 
   // Running timer
   const tm = $('#timer');

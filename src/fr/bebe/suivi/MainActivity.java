@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
       @Override public void onPageFinished(WebView v, String url) { run(); }
     });
     w.addJavascriptInterface(new Object() {
-      @JavascriptInterface public void widget(String a, String b) { Widget.refresh(MainActivity.this, a, b); }
+      @JavascriptInterface public void widget(String a, String b, double start) { Widget.refresh(MainActivity.this, a, b, (long) start); }
     }, "Android");
     w.setBackgroundColor(0);
     pending = js(getIntent());
